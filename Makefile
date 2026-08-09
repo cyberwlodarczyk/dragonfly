@@ -1,4 +1,8 @@
-CC = gcc
+.PHONY: all build test perf clean
+.DEFAULT_GOAL := all
+
+CC ?= gcc
+
 CFLAGS := \
 	-Wall \
 	-Wextra \
@@ -35,6 +39,8 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 $(BIN_DIR)/%: %.c shared.c $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(wildcard $(SRC_DIR)/*.c))
 	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(LDFLAGS) -I. $^ -o $@ -lcrypto
+
+all: build
 
 build: $(BIN_TEST) $(BIN_PERF)
 
