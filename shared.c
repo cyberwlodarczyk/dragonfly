@@ -50,21 +50,45 @@ peer *peer_init(int group)
     }
     p->id = id;
     p->data = data;
+    p->pt = NULL;
     p->commit = commit;
     p->confirm = confirm;
     return p;
 }
 
+int peer_derive_pt(peer *p, const u8 *pwd, const u8 *ssid)
+{
+    p->pt = dragonfly_derive_pt(
+        &p->data->group,
+        ssid,
+        SSID_LEN,
+        pwd,
+        PWD_LEN,
+        "test");
+    return p->pt == NULL ? -1 : 0;
+}
+
 int peer_commit(peer *p, const u8 *other_id, const u8 *pwd)
 {
     return dragonfly_commit(
+        p->data,
+        p->commit,
         p->id,
         other_id,
         ID_LEN,
         pwd,
-        PWD_LEN,
+        PWD_LEN);
+}
+
+int peer_commit_pt(peer *p, const u8 *other_id)
+{
+    return dragonfly_commit_pt(
         p->data,
-        p->commit);
+        p->commit,
+        p->pt,
+        p->id,
+        other_id,
+        ID_LEN);
 }
 
 int peer_process_commit(peer *p, const df_buf *other_commit)
@@ -91,7 +115,12 @@ int peer_check_confirm(peer *p, const df_buf *other_confirm)
 void peer_free(peer *p)
 {
     os_free(p->id);
+    dragonfly_clear_data(p->data);
     os_free(p->data);
+    if (p->pt != NULL)
+    {
+        dragonfly_deinit_pt(p->pt);
+    }
     df_buf_free(p->commit);
     df_buf_free(p->confirm);
     os_free(p);
@@ -129,6 +158,31 @@ int exchange_run(exchange *e, const u8 *pwd_a, const u8 *pwd_b)
     int ret = 0;
     if (peer_commit(a, b->id, pwd_a) != 0 ||
         peer_commit(b, a->id, pwd_b) != 0 ||
+        peer_process_commit(a, b->commit) != 0 ||
+        peer_process_commit(b, a->commit) != 0 ||
+        peer_confirm(a) != 0 ||
+        peer_confirm(b) != 0 ||
+        peer_check_confirm(a, b->confirm) != 0 ||
+        peer_check_confirm(b, a->confirm) != 0)
+    {
+        ret = -1;
+    }
+    return ret;
+}
+
+int exchange_run_pt(
+    exchange *e,
+    const u8 *pwd_a,
+    const u8 *pwd_b,
+    const u8 *ssid)
+{
+    peer *a = e->a;
+    peer *b = e->b;
+    int ret = 0;
+    if (peer_derive_pt(a, pwd_a, ssid) != 0 ||
+        peer_derive_pt(b, pwd_b, ssid) != 0 ||
+        peer_commit_pt(a, b->id) != 0 ||
+        peer_commit_pt(b, a->id) != 0 ||
         peer_process_commit(a, b->commit) != 0 ||
         peer_process_commit(b, a->commit) != 0 ||
         peer_confirm(a) != 0 ||

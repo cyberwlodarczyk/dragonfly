@@ -47,6 +47,16 @@ typedef struct
     crypto_bignum *order_buf;
 } df_temporary_data;
 
+typedef struct df_pt
+{
+    struct df_pt *next;
+    int group;
+    crypto_ec *ec;
+    crypto_ec_point *ecc_pt;
+    const dh_group *dh;
+    crypto_bignum *ffc_pt;
+} df_pt;
+
 typedef struct
 {
     u8 pmk[DF_PMK_LEN_MAX];
@@ -55,23 +65,44 @@ typedef struct
     crypto_bignum *peer_commit_scalar;
     int group;
     df_temporary_data *tmp;
+    unsigned int h2e : 1;
 } df_data;
+
+df_pt *dragonfly_derive_pt(
+    int *groups,
+    const u8 *ssid,
+    size_t ssid_len,
+    const u8 *password,
+    size_t password_len,
+    const char *identifier);
 
 int dragonfly_set_group(df_data *df, int group);
 
 int dragonfly_commit(
+    df_data *df,
+    df_buf *buf,
     const u8 *aid,
     const u8 *bid,
     const size_t id_len,
     const u8 *password,
-    size_t password_len,
+    size_t password_len);
+
+int dragonfly_commit_pt(
     df_data *df,
-    df_buf *buf);
+    df_buf *buf,
+    const df_pt *pt,
+    const u8 *aid,
+    const u8 *bid,
+    const size_t id_len);
 
 int dragonfly_process_commit(df_data *df, const u8 *buf, size_t len);
 
 int dragonfly_confirm(df_data *df, df_buf *buf);
 
 int dragonfly_check_confirm(df_data *df, const u8 *buf, size_t len);
+
+void dragonfly_deinit_pt(df_pt *pt);
+
+void dragonfly_clear_data(df_data *df);
 
 #endif

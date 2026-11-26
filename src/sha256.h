@@ -31,4 +31,12 @@ int sha256_prf_bits(
     u8 *buf,
     size_t buf_len_bits);
 
+int hmac_sha256_kdf(
+    const u8 *secret,
+    size_t secret_len,
+    const char *label,
+    const u8 *seed,
+    size_t seed_len,
+    u8 *out, size_t outlen);
+
 #endif

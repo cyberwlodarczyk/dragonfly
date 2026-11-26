@@ -15,6 +15,51 @@ static uint64_t time_ns()
     return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
+static uint64_t perf_derive_pt(int group)
+{
+    u8 pwd[PWD_LEN];
+    u8 ssid[SSID_LEN];
+    if (crypto_rand_bytes(pwd, PWD_LEN) != 0 ||
+        crypto_rand_bytes(ssid, SSID_LEN) != 0)
+    {
+        return 0;
+    }
+    peer *p = peer_init(group);
+    if (p == NULL)
+    {
+        return 0;
+    }
+    uint64_t start = time_ns();
+    if (peer_derive_pt(p, pwd, ssid) != 0)
+    {
+        peer_free(p);
+        return 0;
+    }
+    uint64_t diff = time_ns() - start;
+    peer_free(p);
+    return diff;
+}
+
+static uint64_t perf_19_derive_pt()
+{
+    return perf_derive_pt(19);
+}
+
+static uint64_t perf_20_derive_pt()
+{
+    return perf_derive_pt(20);
+}
+
+static uint64_t perf_21_derive_pt()
+{
+    return perf_derive_pt(21);
+}
+
+static uint64_t perf_5_derive_pt()
+{
+    return perf_derive_pt(5);
+}
+
 static uint64_t perf_commit(int group)
 {
     u8 other_id[ID_LEN];
@@ -58,6 +103,58 @@ static uint64_t perf_21_commit()
 static uint64_t perf_5_commit()
 {
     return perf_commit(5);
+}
+
+static uint64_t perf_commit_pt(int group)
+{
+    u8 other_id[ID_LEN];
+    u8 pwd[PWD_LEN];
+    u8 ssid[SSID_LEN];
+    if (crypto_rand_bytes(other_id, ID_LEN) != 0 ||
+        crypto_rand_bytes(pwd, PWD_LEN) != 0 ||
+        crypto_rand_bytes(ssid, SSID_LEN) != 0)
+    {
+        return 0;
+    }
+    peer *p = peer_init(group);
+    if (p == NULL)
+    {
+        return 0;
+    }
+    if (peer_derive_pt(p, pwd, ssid) != 0)
+    {
+        peer_free(p);
+        return 0;
+    }
+    uint64_t start = time_ns();
+    if (peer_commit_pt(p, other_id) != 0)
+    {
+        peer_free(p);
+        return 0;
+    }
+    uint64_t diff = time_ns() - start;
+    peer_free(p);
+    return diff;
+}
+
+static uint64_t perf_19_commit_pt()
+{
+    return perf_commit_pt(19);
+}
+
+static uint64_t perf_20_commit_pt()
+{
+    return perf_commit_pt(20);
+}
+
+static uint64_t perf_21_commit_pt()
+{
+    return perf_commit_pt(21);
+}
+
+static uint64_t perf_5_commit_pt()
+{
+    return perf_commit_pt(5);
 }
 
 static uint64_t perf_process_commit(int group)
@@ -246,19 +343,27 @@ int main()
     printf("%s\n", OPENSSL_VERSION_TEXT);
     printf("N warmup = %d\n", WARMUP_RUNS);
     printf("N        = %d\n", RUNS);
+    perf_run("p_256_derive_pt", perf_19_derive_pt);
     perf_run("p_256_commit", perf_19_commit);
+    perf_run("p_256_commit_pt", perf_19_commit_pt);
     perf_run("p_256_process_commit", perf_19_process_commit);
     perf_run("p_256_confirm", perf_19_confirm);
     perf_run("p_256_check_confirm", perf_19_check_confirm);
+    perf_run("p_384_derive_pt", perf_20_derive_pt);
     perf_run("p_384_commit", perf_20_commit);
+    perf_run("p_384_commit_pt", perf_20_commit_pt);
     perf_run("p_384_process_commit", perf_20_process_commit);
     perf_run("p_384_confirm", perf_20_confirm);
     perf_run("p_384_check_confirm", perf_20_check_confirm);
+    perf_run("p_512_derive_pt", perf_21_derive_pt);
     perf_run("p_512_commit", perf_21_commit);
+    perf_run("p_512_commit_pt", perf_21_commit_pt);
     perf_run("p_512_process_commit", perf_21_process_commit);
     perf_run("p_512_confirm", perf_21_confirm);
     perf_run("p_512_check_confirm", perf_21_check_confirm);
+    perf_run("modp_1536_derive_pt", perf_5_derive_pt);
     perf_run("modp_1536_commit", perf_5_commit);
+    perf_run("modp_1536_commit_pt", perf_5_commit_pt);
     perf_run("modp_1536_process_commit", perf_5_process_commit);
     perf_run("modp_1536_confirm", perf_5_confirm);
     perf_run("modp_1536_check_confirm", perf_5_check_confirm);

@@ -69,6 +69,48 @@ int hmac_sha256(
     return hmac_sha256_vector(key, key_len, 1, &data, &data_len, mac);
 }
 
+int hmac_sha384_vector(
+    const u8 *key,
+    size_t key_len,
+    size_t num_elem,
+    const u8 *addr[],
+    const size_t *len,
+    u8 *mac)
+{
+    return hmac_vector("SHA384", key, key_len, num_elem, addr, len, mac, 48);
+}
+
+int hmac_sha384(
+    const u8 *key,
+    size_t key_len,
+    const u8 *data,
+    size_t data_len,
+    u8 *mac)
+{
+    return hmac_sha384_vector(key, key_len, 1, &data, &data_len, mac);
+}
+
+int hmac_sha512_vector(
+    const u8 *key,
+    size_t key_len,
+    size_t num_elem,
+    const u8 *addr[],
+    const size_t *len,
+    u8 *mac)
+{
+    return hmac_vector("SHA512", key, key_len, num_elem, addr, len, mac, 64);
+}
+
+int hmac_sha512(
+    const u8 *key,
+    size_t key_len,
+    const u8 *data,
+    size_t data_len,
+    u8 *mac)
+{
+    return hmac_sha512_vector(key, key_len, 1, &data, &data_len, mac);
+}
+
 crypto_bignum *crypto_bignum_init(void)
 {
     return BN_new();
@@ -176,6 +218,22 @@ int crypto_bignum_mod(
     return res ? 0 : -1;
 }
 
+int crypto_bignum_addmod(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    const crypto_bignum *c,
+    crypto_bignum *d)
+{
+    BN_CTX *bnctx = BN_CTX_new();
+    if (bnctx == NULL)
+    {
+        return -1;
+    }
+    int res = BN_mod_add(d, a, b, c, bnctx);
+    BN_CTX_free(bnctx);
+    return res ? 0 : -1;
+}
+
 int crypto_bignum_mulmod(
     const crypto_bignum *a,
     const crypto_bignum *b,
@@ -188,6 +246,21 @@ int crypto_bignum_mulmod(
         return -1;
     }
     int res = BN_mod_mul(d, a, b, c, bnctx);
+    BN_CTX_free(bnctx);
+    return res ? 0 : -1;
+}
+
+int crypto_bignum_sqrmod(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    crypto_bignum *c)
+{
+    BN_CTX *bnctx = BN_CTX_new();
+    if (bnctx == NULL)
+    {
+        return -1;
+    }
+    int res = BN_mod_sqr(c, a, b, bnctx);
     BN_CTX_free(bnctx);
     return res ? 0 : -1;
 }
@@ -428,6 +501,16 @@ const crypto_bignum *crypto_ec_get_order(crypto_ec *e)
 size_t crypto_ec_order_len(crypto_ec *e)
 {
     return (size_t)BN_num_bytes(e->order);
+}
+
+const crypto_bignum *crypto_ec_get_a(crypto_ec *e)
+{
+    return e->a;
+}
+
+const crypto_bignum *crypto_ec_get_b(crypto_ec *e)
+{
+    return e->b;
 }
 
 int crypto_ec_point_add(

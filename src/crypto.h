@@ -29,6 +29,36 @@ int hmac_sha256(
     size_t data_len,
     u8 *mac);
 
+int hmac_sha384_vector(
+    const u8 *key,
+    size_t key_len,
+    size_t num_elem,
+    const u8 *addr[],
+    const size_t *len,
+    u8 *mac);
+
+int hmac_sha384(
+    const u8 *key,
+    size_t key_len,
+    const u8 *data,
+    size_t data_len,
+    u8 *mac);
+
+int hmac_sha512_vector(
+    const u8 *key,
+    size_t key_len,
+    size_t num_elem,
+    const u8 *addr[],
+    const size_t *len,
+    u8 *mac);
+
+int hmac_sha512(
+    const u8 *key,
+    size_t key_len,
+    const u8 *data,
+    size_t data_len,
+    u8 *mac);
+
 typedef BIGNUM crypto_bignum;
 
 crypto_bignum *crypto_bignum_init(void);
@@ -52,9 +82,10 @@ int crypto_bignum_rshift(
 
 int crypto_bignum_cmp(const crypto_bignum *a, const crypto_bignum *b);
 
-int crypto_bignum_add(const crypto_bignum *a,
-                      const crypto_bignum *b,
-                      crypto_bignum *c);
+int crypto_bignum_add(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    crypto_bignum *c);
 
 int crypto_bignum_sub(
     const crypto_bignum *a,
@@ -66,10 +97,22 @@ int crypto_bignum_mod(
     const crypto_bignum *b,
     crypto_bignum *c);
 
-int crypto_bignum_mulmod(const crypto_bignum *a,
-                         const crypto_bignum *b,
-                         const crypto_bignum *c,
-                         crypto_bignum *d);
+int crypto_bignum_addmod(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    const crypto_bignum *c,
+    crypto_bignum *d);
+
+int crypto_bignum_mulmod(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    const crypto_bignum *c,
+    crypto_bignum *d);
+
+int crypto_bignum_sqrmod(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    crypto_bignum *c);
 
 int crypto_bignum_exptmod(
     const crypto_bignum *a,
@@ -77,9 +120,10 @@ int crypto_bignum_exptmod(
     const crypto_bignum *c,
     crypto_bignum *d);
 
-int crypto_bignum_div(const crypto_bignum *a,
-                      const crypto_bignum *b,
-                      crypto_bignum *c);
+int crypto_bignum_div(
+    const crypto_bignum *a,
+    const crypto_bignum *b,
+    crypto_bignum *c);
 
 int crypto_bignum_inverse(
     const crypto_bignum *a,
@@ -133,6 +177,10 @@ size_t crypto_ec_prime_len_bits(crypto_ec *e);
 const crypto_bignum *crypto_ec_get_order(crypto_ec *e);
 
 size_t crypto_ec_order_len(crypto_ec *e);
+
+const crypto_bignum *crypto_ec_get_a(crypto_ec *e);
+
+const crypto_bignum *crypto_ec_get_b(crypto_ec *e);
 
 int crypto_ec_point_add(
     crypto_ec *e,
